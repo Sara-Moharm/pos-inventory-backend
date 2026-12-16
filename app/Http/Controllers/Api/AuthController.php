@@ -22,6 +22,11 @@ class AuthController extends Controller
             ], 401);
         }
 
+        if (!Auth::user()->is_active) {
+            return response()->json([
+                'message' => 'Your account has been deactivated.',
+            ], 403);
+        }
 
         $request->session()->regenerate();
 
