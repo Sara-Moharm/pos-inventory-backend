@@ -46,14 +46,11 @@ class UserService
         $user = User::create($data);
 
         $user->assignRole($role);
-
-        activity()
-            ->causedBy(auth()->user())
-            ->performedOn($user)
-            ->withProperties([
-                'role' => $role,
-            ])
-            ->log('Created a new user account');
+        $this->logActivity(
+            $user,
+            'Created a new user account',
+            ['role' => $role]
+        );
 
         return $user->load('roles');
         
@@ -260,18 +257,13 @@ class UserService
             $user->is_active = !$user->is_active;
 
             $user->save();
-
-            activity()
-                ->causedBy(auth()->user())
-                ->performedOn($user)
-                ->withProperties([
-                    'is_active' => $user->is_active,
-                ])
-                ->log(
-                    $user->is_active
-                        ? 'Activated user account'
-                        : 'Deactivated user account'
-                );
+            $this->logActivity(
+                $user,
+                $user->is_active
+                    ? 'Activated user account'
+                    : 'Deactivated user account',
+                ['is_active' => $user->is_active]
+            );
 
             return $user->load('roles');
         });
@@ -304,14 +296,14 @@ class UserService
             $user->syncRoles([$newRole]);
 
             // Record the role change.
-            activity()
-                ->causedBy(auth()->user())
-                ->performedOn($user)
-                ->withProperties([
+            $this->logActivity(
+                $user,
+                'Changed user role',
+                [
                     'old_role' => $oldRole,
                     'new_role' => $newRole,
-                ])
-                ->log('Changed user role');
+                ]
+            );
 
             return $user->load('roles');
         });
@@ -325,11 +317,10 @@ class UserService
     {
         return DB::transaction(function () use ($user) {
 
-            activity()
-                ->causedBy(auth()->user())
-                ->performedOn($user)
-                ->log('Moved user account to trash');
-
+            $this->logActivity(
+                $user,
+                'Moved user account to trash'
+            );
             return $user->delete();
         });
     }
@@ -345,11 +336,10 @@ class UserService
 
             $user->restore();
 
-            activity()
-                ->causedBy(auth()->user())
-                ->performedOn($user)
-                ->log('Restored user account');
-
+            $this->logActivity(
+                $user,
+                'Restored user account'
+            );
             return $user->load('roles');
         });
     }
@@ -363,13 +353,11 @@ class UserService
 
             $user = User::onlyTrashed()->findOrFail($id);
 
-            activity()
-                ->causedBy(auth()->user())
-                ->performedOn($user)
-                ->withProperties([
-                    'email' => $user->email,
-                ])
-                ->log('Permanently deleted user account');
+            $this->logActivity(
+                $user,
+                'Permanently deleted user account',
+                ['email' => $user->email]
+            );
 
             return (bool) $user->forceDelete();
         });

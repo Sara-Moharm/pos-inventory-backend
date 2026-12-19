@@ -2,7 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\{AuthController, UserController};
+use App\Http\Controllers\Api\{AuthController, UserController, ActivityLogController};
 
 
 // API to user logout: POST:http://127.0.0.1:8000/api/user/login
@@ -27,9 +27,6 @@ Route::middleware('auth:sanctum')->group(function (){
     // Update a specific user (Owner only)
     // PATCH: http://127.0.0.1:8000/api/users/{user}
     Route::patch('/users/{user}', [UserController::class, 'update']);
-    // Update authenticated user's own profile (Owner / Manager / Employee)
-    // PATCH: http://127.0.1:8000/api/user/profile
-    // Route::patch('/user/profile', [UserController::class, 'updateOwnProfile']);
     // Update the authenticated user's avatar
     // PATCH: http://127.0.1:8000/api/user/avatar
     Route::post('/user/avatar', [UserController::class, 'updateAvatar']);
@@ -63,4 +60,7 @@ Route::middleware('auth:sanctum')->group(function (){
     // Change a user's role (Owner only)
     // PATCH: http://127.0.1:8000/api/users/{user}/role
     Route::patch('/users/{user}/role', [UserController::class, 'changeRole']);
+    // Activity logs (Owner only)
+    // GET: http://127.0.1:8000/api/activity-logs
+    Route::get('/activity-logs', [ActivityLogController::class, 'index']);
 });
