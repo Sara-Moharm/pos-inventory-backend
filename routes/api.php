@@ -27,9 +27,27 @@ Route::middleware('auth:sanctum')->group(function (){
     // Update a specific user (Owner only)
     // PATCH: http://127.0.0.1:8000/api/users/{user}
     Route::patch('/users/{user}', [UserController::class, 'update']);
-    // Update authenticated user's own profile (Manager / Employee)
+    // Update authenticated user's own profile (Owner / Manager / Employee)
     // PATCH: http://127.0.1:8000/api/user/profile
-    Route::patch('/user/profile', [UserController::class, 'updateOwnProfile']);
+    // Route::patch('/user/profile', [UserController::class, 'updateOwnProfile']);
+    // Update the authenticated user's avatar
+    // PATCH: http://127.0.1:8000/api/user/avatar
+    Route::post('/user/avatar', [UserController::class, 'updateAvatar']);
+    // Remove the authenticated user's avatar
+    // DELETE: http://127.0.1:8000/api/user/avatar
+    Route::delete('/user/avatar', [UserController::class, 'removeAvatar']);
+    // Update authenticated user's personal information
+    // PATCH: http://127.0.1:8000/api/user/profile/personal-info
+    Route::patch('/user/profile/personal-info', [UserController::class, 'updateOwnPersonalInfo']);
+    // Owner updates another user's personal information
+    // PATCH: http://127.0.1:8000/api/users/{user}/personal-info
+    Route::patch('/users/{user}/personal-info', [UserController::class, 'updateUserPersonalInfo']);
+    // Change authenticated user's password
+    // PATCH: http://127.0.1:8000/api/user/password
+    Route::patch('/user/password', [UserController::class, 'updateOwnPassword']);
+    // Owner resets another user's password
+    // PATCH: http://127.0.1:8000/api/users/{user}/password
+    Route::patch('/users/{user}/password', [UserController::class, 'resetUserPassword']);
     // Activate or deactivate a user (Owner only)
     // PATCH: http://127.0.1:8000/api/users/{user}/toggle-status
     Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleActivationStatus']);

@@ -60,321 +60,195 @@ class UserService
         });
     }
 
-    // Helper method to handle user data updates, including avatar management and activity logging.
+    /**
+     * Update an authenticated user's avatar.
+     */
+    public function updateAvatar(User $user, UploadedFile $avatar): User
+    {
+        $oldAvatar = $user->avatar;
+        $newAvatar = $avatar->store('avatars', 'public');
 
-    // private function updateUserData(
-    //     User $user,
-    //     array $data,
-    //     array $allowedFields,
-    //     string $activityDescription
-    // ): User {
-    //     $data = array_intersect_key(
-    //         $data,
-    //         array_flip($allowedFields)
-    //     );
-
-    //     $oldAvatarPath = $user->avatar;
-    //     $newAvatarPath = null;
-
-    //     // Store the new avatar if one was uploaded.
-    //     if (
-    //         isset($data['avatar']) &&
-    //         $data['avatar'] instanceof UploadedFile
-    //     ) {
-    //         $newAvatarPath = $data['avatar']->store(
-    //             'avatars',
-    //             'public'
-    //         );
-
-    //         $data['avatar'] = $newAvatarPath;
-    //     }
-
-    //     try {
-    //         $updatedUser = DB::transaction(function () use (
-    //             $user,
-    //             $data,
-    //             $activityDescription
-    //         ) {
-    //             $user->fill($data);
-
-    //             $changedFields = array_diff(
-    //                 array_keys($user->getDirty()),
-    //                 ['password']
-    //             );
-
-    //             $passwordChanged = $user->isDirty('password');
-
-    //             $user->save();
-
-    //             if ($user->wasChanged()) {
-    //                 activity()
-    //                     ->causedBy(auth()->user())
-    //                     ->performedOn($user)
-    //                     ->withProperties([
-    //                         'changed_fields' => array_values($changedFields),
-    //                         'password_changed' => $passwordChanged,
-    //                     ])
-    //                     ->log($activityDescription);
-    //             }
-
-    //             return $user->load('roles');
-    //         });
-    //     } catch (\Throwable $exception) {
-
-    //         // Delete the newly uploaded avatar if the update fails.
-    //         if ($newAvatarPath) {
-    //             Storage::disk('public')->delete($newAvatarPath);
-    //         }
-
-    //         throw $exception;
-    //     }
-
-    //     // Delete the old avatar only after the database update succeeds.
-    //     if (
-    //         array_key_exists('avatar', $data) &&
-    //         $oldAvatarPath &&
-    //         $oldAvatarPath !== $newAvatarPath
-    //     ) {
-    //         Storage::disk('public')->delete($oldAvatarPath);
-    //     }
-
-    //     return $updatedUser;
-    // }
-
-
-    private function updateUserData(
-        User $user,
-        array $data,
-        array $allowedFields,
-        string $activityDescription
-    ): User {
-        // Only allow explicitly permitted fields.
-        $data = array_intersect_key(
-            $data,
-            array_flip($allowedFields)
-        );
-
-        $oldAvatarPath = $user->avatar;
-        $newAvatarPath = null;
-
-        // Handle avatar upload.
-        if (array_key_exists('avatar', $data)) {
-
-            if ($data['avatar'] instanceof UploadedFile) {
-
-                $newAvatarPath = $data['avatar']->store(
-                    'avatars',
-                    'public'
-                );
-
-                if (! $newAvatarPath) {
-                    throw new \RuntimeException('Failed to upload avatar.');
-                }
-
-                $data['avatar'] = $newAvatarPath;
-
-            } elseif ($data['avatar'] !== null) {
-
-                throw new \InvalidArgumentException(
-                    'Avatar must be a valid uploaded file or null.'
-                );
-            }
+        if (! $newAvatar) {
+            throw new RuntimeException('Failed to upload avatar.');
         }
 
         try {
-            $updatedUser = DB::transaction(function () use (
+            $user->update([
+                'avatar' => $newAvatar,
+            ]);
+
+            $this->logActivity(
                 $user,
-                $data,
-                $activityDescription
-            ) {
-                $user->fill($data);
+                'Updated user avatar',
+                ["changed_fields" => ['avatar']]
+            );
 
-                // Reset email verification if the email has changed.
-                if (
-                    array_key_exists('email', $data) &&
-                    $user->isDirty('email')
-                ) {
-                    $user->email_verified_at = null;
-                }
-
-                // Capture actual changes before saving.
-                $changedFields = array_diff(
-                    array_keys($user->getDirty()),
-                    ['password']
-                );
-
-                $passwordChanged = $user->isDirty('password');
-
-                $user->save();
-
-                // Log activity only when something actually changed.
-                if ($user->wasChanged()) {
-                    activity()
-                        ->causedBy(auth()->user())
-                        ->performedOn($user)
-                        ->withProperties([
-                            'changed_fields' => array_values($changedFields),
-                            'password_changed' => $passwordChanged,
-                        ])
-                        ->log($activityDescription);
-                }
-
-                return $user->load('roles');
-            });
-
-        } catch (\Throwable $exception) {
-
-            // Roll back the newly uploaded file if the update fails.
-            if ($newAvatarPath) {
-                Storage::disk('public')->delete($newAvatarPath);
+            if ($oldAvatar) {
+                Storage::disk('public')->delete($oldAvatar);
             }
+
+            return $user->refresh()->load('roles');
+        } catch (Throwable $exception) {
+            Storage::disk('public')->delete($newAvatar);
 
             throw $exception;
         }
+    }
 
-        // Delete the previous avatar only after a successful DB update.
-        if (
-            array_key_exists('avatar', $data) &&
-            $oldAvatarPath &&
-            $oldAvatarPath !== $newAvatarPath
+    /**
+     * Remove an authenticated user's avatar
+     */
+    public function removeAvatar(User $user): User
+    {
+        if (! $user->avatar) {
+            return $user->load('roles');
+        }
+
+        $oldAvatar = $user->avatar;
+
+        DB::transaction(function () use ($user) {
+            $user->update([
+                'avatar' => null,
+            ]);
+        });
+
+        Storage::disk('public')->delete($oldAvatar);
+
+        $this->logActivity(
+            $user,
+            'Removed user avatar'
+        );
+
+        return $user->refresh()->load('roles');
+    }
+
+    /**
+     * Update a user's personal information by the owner.
+     */
+    public function updateUserPersonalInfo(
+        User $user,
+        array $data
+    ): User {
+        return $this->updatePersonalInfo($user, $data);
+    }
+
+    /**
+     * Update an authenticated user's personal information.
+     */
+    public function updateOwnPersonalInfo(
+        User $user,
+        array $data
+    ): User {
+        if (! $user->hasRole('owner') && array_key_exists('email', $data)) {
+            throw ValidationException::withMessages([
+                'email' => 'You are not allowed to change your email address.',
+            ]);
+        }
+
+        return $this->updatePersonalInfo($user, $data);
+    }
+
+    /**
+     * Helper method to update personal information.
+     */
+
+    private function updatePersonalInfo(
+        User $user,
+        array $data
+    ): User {
+        return DB::transaction(function () use ($user, $data) {
+
+            $user->fill($data);
+
+            if (! $user->isDirty()) {
+                return $user->load('roles');
+            }
+
+            $changedFields = array_keys($user->getDirty());
+
+            if ($user->isDirty('email')) {
+                $user->email_verified_at = null;
+            }
+
+            $user->save();
+
+            $this->logActivity(
+                $user,
+                'Updated personal information',
+                [
+                    'changed_fields' => $changedFields,
+                ]
+            );
+
+            return $user->refresh()->load('roles');
+        });
+    }
+
+    /**
+     * Update an authenticated user's password.
+     */
+    public function updateOwnPassword(
+        User $user,
+        string $password
+    ): User {
+        return $this->updatePassword(
+            $user,
+            $password,
+            'Changed own password'
+        );
+    }
+
+    /**
+     * Reset a user's password by the owner.
+     */
+    public function resetUserPassword(
+        User $user,
+        string $password
+    ): User {
+        return $this->updatePassword(
+            $user,
+            $password,
+            'Reset user password',
+            true
+        );
+    }
+
+    /**
+     * Helper method to update a user's password and log the activity.
+     */
+    private function updatePassword(
+        User $user,
+        string $password,
+        string $description,
+        bool $invalidateSessions = false
+    ): User {
+        return DB::transaction(function () use (
+            $user,
+            $password,
+            $description,
+            $invalidateSessions
         ) {
-            Storage::disk('public')->delete($oldAvatarPath);
-        }
+            $user->password = $password;
 
-        return $updatedUser;
-    }
+            if (! $user->isDirty('password')) {
+                return $user->load('roles');
+            }
+
+            $user->save();
+
+            if ($invalidateSessions) {
+                DB::table('sessions')
+                    ->where('user_id', $user->id)
+                    ->delete();
+            }
+            $this->logActivity(
+                $user,
+                $description
+            );
 
 
-    /**
-     * Update a user's profile by the owner.
-     */
-    // public function updateUser(User $user, array $data): User
-    // {
-    //     return DB::transaction(function () use ($user, $data) {
-
-    //         $allowedFields = [
-    //             'avatar',
-    //             'first_name',
-    //             'last_name',
-    //             'email',
-    //             'phone_number',
-    //             'password',
-    //         ];
-
-    //         $data = array_intersect_key(
-    //             $data,
-    //             array_flip($allowedFields)
-    //         );
-
-    //         $user->fill($data);
-
-    //         $changedFields = array_diff(
-    //             array_keys($user->getDirty()),
-    //             ['password']
-    //         );
-
-    //         $passwordChanged = $user->isDirty('password');
-
-    //         $user->save();
-
-    //         if ($user->wasChanged()) {
-    //             activity()
-    //                 ->causedBy(auth()->user())
-    //                 ->performedOn($user)
-    //                 ->withProperties([
-    //                     'changed_fields' => array_values($changedFields),
-    //                     'password_changed' => $passwordChanged,
-    //                 ])
-    //                 ->log('Updated user account');
-    //         }
-
-    //         return $user->load('roles');
-    //     });
-    // }
-    public function updateUser(User $user, array $data): User
-    {
-        return $this->updateUserData(
-            $user,
-            $data,
-            [
-                'avatar',
-                'first_name',
-                'last_name',
-                'email',
-                'phone_number',
-                'password',
-            ],
-            'Updated user account'
-        );
-    }
-
-    /**
-     * Update a user's profile by the user themselves.
-     */
-
-    // public function updateOwnProfile(User $user, array $data): User
-    // {
-    //     return DB::transaction(function () use ($user, $data) {
-
-    //         $allowedFields = [
-    //             'avatar',
-    //             'first_name',
-    //             'last_name',
-    //             'phone_number',
-    //             'password',
-    //         ];
-
-    //         $data = array_intersect_key(
-    //             $data,
-    //             array_flip($allowedFields)
-    //         );
-
-    //         $user->fill($data);
-
-    //         $changedFields = array_diff(
-    //             array_keys($user->getDirty()),
-    //             ['password']
-    //         );
-
-    //         $passwordChanged = $user->isDirty('password');
-
-    //         $user->save();
-
-    //         if ($user->wasChanged()) {
-    //             activity()
-    //                 ->causedBy(auth()->user())
-    //                 ->performedOn($user)
-    //                 ->withProperties([
-    //                     'changed_fields' => array_values($changedFields),
-    //                     'password_changed' => $passwordChanged,
-    //                 ])
-    //                 ->log('Updated own profile');
-    //         }
-
-    //         return $user->load('roles');
-    //     });
-    // }
-    public function updateOwnProfile(User $user, array $data): User
-    {
-        $allowedFields = [
-            'avatar',
-            'first_name',
-            'last_name',
-            'phone_number',
-            'password',
-        ];
-
-        // Only the owner can update their own email.
-        if ($user->hasRole('owner')) {
-            $allowedFields[] = 'email';
-        }
-
-        return $this->updateUserData(
-            $user,
-            $data,
-            $allowedFields,
-            'Updated own profile'
-        );
+            return $user->refresh()->load('roles');
+        });
     }
     /**
      * Activate or deactivate a user account.
@@ -499,5 +373,16 @@ class UserService
 
             return (bool) $user->forceDelete();
         });
+    }
+    private function logActivity(
+    User $user,
+        string $description,
+        array $properties = []
+    ): void {
+        activity()
+            ->causedBy(auth()->user())
+            ->performedOn($user)
+            ->withProperties($properties)
+            ->log($description);
     }
 }

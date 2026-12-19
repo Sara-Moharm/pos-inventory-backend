@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Http\Requests\UserRequests\StoreUserRequest;
-use App\Http\Requests\UserRequests\UpdateUserRequest;
-use App\Http\Requests\UserRequests\UpdateOwnProfileRequest;
 use App\Http\Requests\UserRequests\ChangeUserRoleRequest;
+use App\Http\Requests\UserRequests\UpdateAvatarRequest;
+use App\Http\Requests\UserRequests\UpdateOwnPersonalInfoRequest;
+use App\Http\Requests\UserRequests\UpdateUserPersonalInfoRequest;
+use App\Http\Requests\UserRequests\UpdateOwnPasswordRequest;
+use App\Http\Requests\UserRequests\ResetUserPasswordRequest;
 use App\Models\User;
 use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
+use App\Http\Resources\UserResource;
 
 class UserController extends Controller
 {
@@ -28,7 +32,7 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'Users retrieved successfully',
-            'data' => $users,
+            'data' => UserResource::collection($users),
         ], 200);
     }
 
@@ -41,7 +45,7 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'User retrieved successfully',
-            'data' => $user,
+            'data' => new UserResource($user),
         ], 200);
     }
 
@@ -54,42 +58,102 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'User created successfully',
-            'data' => $user,
+            'data' => new UserResource($user),
         ], 201);
     }
 
-    //To update a specific user by ID by the owner
-    public function update(
-        UpdateUserRequest $request,
-        User $user
+    // To update the user's avatar
+    public function updateAvatar(
+        UpdateAvatarRequest $request
     ): JsonResponse {
-        $updatedUser = $this->userService->updateUser(
-            $user,
-            $request->validated()
+        $user = $this->userService->updateAvatar(
+            $request->user(),
+            $request->file('avatar')
         );
 
         return response()->json([
-            'message' => 'User updated successfully',
-            'data' => $updatedUser,
+            'message' => 'Avatar updated successfully.',
+            'data' => new UserResource($user),
         ], 200);
     }
 
-    //To update the authenticated user's own profile
-    public function updateOwnProfile(
-    UpdateOwnProfileRequest $request
+    // To remove the authenticated user's avatar
+    public function removeAvatar(
+        Request $request
     ): JsonResponse {
         $user = $request->user();
 
-        $updatedUser = $this->userService->updateOwnProfile(
+        $this->authorize('updateOwnProfile', $user);
+
+        $updatedUser = $this->userService->removeAvatar($user);
+
+        return response()->json([
+            'message' => 'Avatar removed successfully.',
+            'data' => new UserResource($updatedUser),
+        ], 200);
+    }
+
+    // To update the authenticated user's personal information
+    public function updateOwnPersonalInfo(
+        UpdateOwnPersonalInfoRequest $request
+    ): JsonResponse {
+        $user = $this->userService->updateOwnPersonalInfo(
+            $request->user(),
+            $request->validated()
+        );
+
+        return response()->json([
+            'message' => 'Personal information updated successfully.',
+            'data' => new UserResource($user),
+        ], 200);
+    }
+
+    // To update another user's personal information by the owner
+    public function updateUserPersonalInfo(
+        UpdateUserPersonalInfoRequest $request,
+        User $user
+    ): JsonResponse {
+        $updatedUser = $this->userService->updateUserPersonalInfo(
             $user,
             $request->validated()
         );
 
         return response()->json([
-            'message' => 'Profile updated successfully',
-            'data' => $updatedUser,
+            'message' => 'User personal information updated successfully.',
+            'data' => new UserResource($updatedUser),
         ], 200);
     }
+
+    // To update the authenticated user's password
+    public function updateOwnPassword(
+        UpdateOwnPasswordRequest $request
+    ): JsonResponse {
+        $user = $this->userService->updateOwnPassword(
+            $request->user(),
+            $request->validated('password')
+        );
+
+        return response()->json([
+            'message' => 'Password updated successfully.',
+            'data' => new UserResource($user),
+        ], 200);
+    }
+    // To reset another user's password by the owner
+    public function resetUserPassword(
+        ResetUserPasswordRequest $request,
+        User $user
+    ): JsonResponse {
+        $updatedUser = $this->userService->resetUserPassword(
+            $user,
+            $request->validated('password')
+        );
+
+        return response()->json([
+            'message' => 'User password reset successfully.',
+            'data' => new UserResource($updatedUser),
+        ], 200);
+    }
+   
 
     // To actuvate or deactivate a specific user by ID by the owner
     public function toggleActivationStatus(User $user): JsonResponse
@@ -100,7 +164,7 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'User status updated successfully',
-            'data' => $updatedUser,
+            'data' => new UserResource($updatedUser),
         ], 200);
     }
 
@@ -115,7 +179,7 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'User role updated successfully.',
-            'data' => $updatedUser,
+            'data' => new UserResource($updatedUser),
         ], 200);
     }
 
@@ -142,7 +206,7 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'User restored successfully',
-            'data' => $restoredUser,
+            'data' => new UserResource($restoredUser),
         ], 200);
     }
 

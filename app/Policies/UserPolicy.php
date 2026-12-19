@@ -56,6 +56,17 @@ class UserPolicy
     }
     
     /**
+     * Only the owner can reset the password of managed accounts.
+     */
+    public function resetPassword(
+        User $user,
+        User $targetUser
+    ): bool {
+        return $user->hasRole('owner')
+            && $user->id !== $targetUser->id
+            && $this->isManagedRole($targetUser);
+    }
+    /**
      * Only the owner can delete manager and employee accounts.
      */
     public function delete(
