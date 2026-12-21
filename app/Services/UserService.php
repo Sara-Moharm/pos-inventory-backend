@@ -328,11 +328,9 @@ class UserService
     /**
      * Restore a soft-deleted user account.
      */
-    public function restoreUser(int $id): User
+    public function restoreUser(User $user): User
     {
-        return DB::transaction(function () use ($id) {
-
-            $user = User::onlyTrashed()->findOrFail($id);
+        return DB::transaction(function () use ($user) {
 
             $user->restore();
 
@@ -347,11 +345,15 @@ class UserService
     /**
      * Permanently delete a user account.
      */
-    public function forceDeleteUser(int $id): bool
+    public function forceDeleteUser(User $user): bool
     {
-        return DB::transaction(function () use ($id) {
+        return DB::transaction(function () use ($user) {
 
-            $user = User::onlyTrashed()->findOrFail($id);
+            $this->logActivity(
+                $user,
+                'Permanently deleted user account',
+                ['email' => $user->email]
+            );
 
             $this->logActivity(
                 $user,
@@ -362,6 +364,10 @@ class UserService
             return (bool) $user->forceDelete();
         });
     }
+
+    /**
+     * Log an activity related to a user.
+     */
     private function logActivity(
     User $user,
         string $description,

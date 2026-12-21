@@ -202,7 +202,7 @@ class UserController extends Controller
 
         $this->authorize('restore', $user);
 
-        $restoredUser = $this->userService->restoreUser($id);
+        $restoredUser = $this->userService->restoreUser($user);
 
         return response()->json([
             'message' => 'User restored successfully',
@@ -217,7 +217,7 @@ class UserController extends Controller
 
         $this->authorize('forceDelete', $user);
 
-        $this->userService->forceDeleteUser($id);
+        $this->userService->forceDeleteUser($user);
 
         return response()->json([
             'message' => 'User permanently deleted successfully',
