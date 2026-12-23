@@ -41,7 +41,7 @@ class UserController extends Controller
     {
         $this->authorize('view', $user);
 
-        $user = $this->userService->getUserById($user->id);
+        // $user = $this->userService->getUserById($user->id);
 
         return response()->json([
             'message' => 'User retrieved successfully',

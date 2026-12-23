@@ -32,10 +32,10 @@ class CustomerService
     /**
      * Get a specific customer.
      */
-    public function getCustomer(Customer $customer): Customer
-    {
-        return $customer;
-    }
+    // public function getCustomer(Customer $customer): Customer
+    // {
+    //     return $customer;
+    // }
 
     /**
      * Create a new customer.

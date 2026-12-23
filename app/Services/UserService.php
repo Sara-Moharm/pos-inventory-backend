@@ -26,11 +26,11 @@ class UserService
     /**
      * Get a specific user by ID.
      */
-    public function getUserById(int $id): User
-    {
+    // public function getUserById(int $id): User
+    // {
         
-        return User::with('roles')->findOrFail($id);
-    }
+    //     return User::with('roles')->findOrFail($id);
+    // }
 
     /**
      * Create a new manager or employee account.
@@ -40,16 +40,23 @@ class UserService
         return DB::transaction(function () use ($data) {
 
         $role = $data['role'];
+        $branchId = $data['branch_id'] ?? null;
 
         unset($data['role']);
+        unset($data['branch_id']);
 
         $user = User::create($data);
-
+        
         $user->assignRole($role);
+        if ($branchId) {
+            $user->branch()->associate($branchId);
+            $user->save();
+        }
+
         $this->logActivity(
             $user,
             'Created a new user account',
-            ['role' => $role]
+            ['role' => $role, 'branch_id' => $branchId]
         );
 
         return $user->load('roles');

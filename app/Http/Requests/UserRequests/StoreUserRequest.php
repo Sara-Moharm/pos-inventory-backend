@@ -65,6 +65,12 @@ class StoreUserRequest extends FormRequest
                 'required',
                 'in:manager,employee',
             ],
+            'branch_id' => [
+                'required',
+                'integer',
+                Rule::exists('branches', 'id')
+                    ->where('is_active', true),
+            ],
         ];
     }
 }

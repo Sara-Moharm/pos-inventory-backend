@@ -16,6 +16,7 @@ use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Prunable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 // #[Fillable(['first_name', 'last_name', 'email', 'password'])]
 // #[Hidden(['password', 'remember_token'])]
@@ -91,5 +92,13 @@ class User extends Authenticatable
     {
         return static::onlyTrashed()
             ->where('deleted_at', '<=', now()->subHours(24));
+    }
+
+    /**
+     * A user belongs to a branch
+     */
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 }

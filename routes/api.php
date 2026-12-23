@@ -2,7 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\{AuthController, UserController, ActivityLogController, CustomerController};
+use App\Http\Controllers\Api\{AuthController, UserController, ActivityLogController, CustomerController, BranchController};
 
 
 // API to user logout: POST:http://127.0.0.1:8000/api/user/login
@@ -51,6 +51,30 @@ Route::middleware('auth:sanctum')->group(function (){
         Route::get('/activity-logs', [ActivityLogController::class, 'index']);
         // Toggle customer activation status (Owner only)
         Route::patch('/customers/{customer}/toggle-status', [CustomerController::class, 'toggleActivationStatus']);
+        // Get all branches (Owner only)
+        // GET: http://127.0.1:8000/api/branches
+        Route::get('/branches', [BranchController::class, 'index']);
+        // Get a specific branch (Owner only)
+        // GET: http://127.0.1:8000/api/branches/{branch}
+        Route::get('/branches/{branch}', [BranchController::class, 'show']);
+        // Create a new branch (Owner only)
+        // POST: http://127.0.1:8000/api/branches
+        Route::post('/branches', [BranchController::class, 'store']);
+        // Update a specific branch (Owner only)
+        // PATCH: http://127.0.1:8000/api/branches/{branch}
+        Route::patch('/branches/{branch}', [BranchController::class, 'update']);
+        // Toggle branch activation status (Owner only)
+        // PATCH: http://127.0.1:8000/api/branches/{branch}/toggle-status
+        Route::patch(
+            '/branches/{branch}/toggle-status',
+            [BranchController::class, 'toggleActivationStatus']
+        );
+        // Get users of a specific branch with optional filters (Owner only)
+        // GET: http://127.0.1:8000/api/branches/{branch}/users
+        Route::get(
+            '/branches/{branch}/users',
+            [BranchController::class, 'users']
+        );
     });
     // Owner and Manager
     Route::middleware('role:owner|manager')->group(function () {
