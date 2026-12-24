@@ -2,7 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\{AuthController, UserController, ActivityLogController, CustomerController, BranchController};
+use App\Http\Controllers\Api\{AuthController, UserController, ActivityLogController, CustomerController, BranchController, SupplierController};
 
 
 // API to user logout: POST:http://127.0.0.1:8000/api/user/login
@@ -19,6 +19,9 @@ Route::middleware('auth:sanctum')->group(function (){
         // Create a new user (Owner only)
         // POST: http://127.0.0.1:8000/api/users
         Route::post('/users', [UserController::class, 'store']);
+        // Get all soft-deleted users
+        // GET: http://127.0.0.1:8000/api/users/trashed
+        Route::get('/users/trashed', [UserController::class, 'trashed']);
         // Get a specific user
         // GET: http://127.0.0.1:8000/api/users/{user}
         Route::get('/users/{user}', [UserController::class, 'show']);
@@ -75,23 +78,60 @@ Route::middleware('auth:sanctum')->group(function (){
             '/branches/{branch}/users',
             [BranchController::class, 'users']
         );
+        // Toggle supplier activation status
+        // PATCH: http://127.0.0.1:8000/api/suppliers/{supplier}/toggle-status
+        Route::patch('/suppliers/{supplier}/toggle-status', [SupplierController::class, 'toggleActivationStatus']);
     });
     // Owner and Manager
     Route::middleware('role:owner|manager')->group(function () {
         // Get all customers
+        // GET: http://127.0.0.1:8000/api/customers
         Route::get('/customers', [CustomerController::class, 'index']);
+        // Get all soft-deleted customers
+        // GET: http://127.0.0.1:8000/api/customers/trashed
+        Route::get('/customers/trashed', [CustomerController::class, 'trashed']);
         // Get a specific customer
+        // GET: http://127.0.0.1:8000/api/customers/{customer}
         Route::get('/customers/{customer}', [CustomerController::class, 'show']);
         // Create a new customer
+        // POST: http://127.0.0.1:8000/api/customers
         Route::post('/customers', [CustomerController::class, 'store']);
         // Update a customer
+        // PATCH: http://127.0.0.1:8000/api/customers/{customer}
         Route::patch('/customers/{customer}', [CustomerController::class, 'update']);
         // Soft delete a customer
+        // DELETE: http://127.0.0.1:8000/api/customers/{customer}
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy']);
         // Restore a soft-deleted customer
+        // PATCH: http://127.0.0.1:8000/api/customers/{customerId}/restore
         Route::patch('/customers/{customerId}/restore', [CustomerController::class, 'restore']);
         // Permanently delete a customer
+        // DELETE: http://127.0.0.1:8000/api/customers/{customerId}/force-delete
         Route::delete('/customers/{customerId}/force-delete', [CustomerController::class, 'forceDelete']);
+        // Get all suppliers
+        // GET: http://127.0.0.1:8000/api/suppliers
+        Route::get('/suppliers', [SupplierController::class, 'index']);
+        // Get all soft-deleted suppliers
+        // GET: http://127.0.0.1:8000/api/suppliers/trashed
+        Route::get('/suppliers/trashed', [SupplierController::class, 'trashed']);
+        // Get a specific supplier
+        // GET: http://127.0.0.1:8000/api/suppliers/{supplier}
+        Route::get('/suppliers/{supplier}', [SupplierController::class, 'show']);
+        // Create a new supplier
+        // POST: http://127.0.0.1:8000/api/suppliers
+        Route::post('/suppliers', [SupplierController::class, 'store']);
+        // Update a supplier
+        // PATCH: http://127.0.0.1:8000/api/suppliers/{supplier}
+        Route::patch('/suppliers/{supplier}', [SupplierController::class, 'update']);
+        // Move a supplier to trash
+        // DELETE: http://127.0.0.1:8000/api/suppliers/{supplier}
+        Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy']);
+        // Restore a trashed supplier
+        // PATCH: http://127.0.0.1:8000/api/suppliers/{supplierId}/restore
+        Route::patch('/suppliers/{supplierId}/restore', [SupplierController::class, 'restore']);
+        // Permanently delete a supplier
+        // DELETE: http://127.0.0.1:8000/api/suppliers/{supplierId}/force-delete
+        Route::delete('/suppliers/{supplierId}/force-delete', [SupplierController::class, 'forceDelete']);
     });
     // Update the authenticated user's avatar
     // PATCH: http://127.0.1:8000/api/user/avatar

@@ -5,32 +5,73 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
-// use Illuminate\Support\Facades\Hash;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
 
 class UserService
 {
     /**
      * Get all users with pagination.
      */
-    public function getAllUsers(int $perPage = 10)
+    
+    public function getUsers(array $filters = []): LengthAwarePaginator
     {
-        return User::query()
-            ->with('roles')
+        $query = User::query()
             ->whereHas('roles', function ($query) {
                 $query->whereIn('name', ['manager', 'employee']);
-            })
+            });
+
+        return $this->applyUserFilters($query, $filters)
+            ->with(['roles', 'branch'])
             ->latest()
-            ->paginate($perPage);
+            ->paginate(15)
+            ->withQueryString();
     }
 
+
     /**
-     * Get a specific user by ID.
+     * Helper method to filter users
      */
-    // public function getUserById(int $id): User
-    // {
-        
-    //     return User::with('roles')->findOrFail($id);
-    // }
+    private function applyUserFilters(
+        Builder $query,
+        array $filters
+    ): Builder {
+
+        return $query
+            ->when(
+                filled($filters['search'] ?? null),
+                function ($query) use ($filters) {
+                    $search = $filters['search'];
+
+                    $query->where(function ($query) use ($search) {
+                        $query->where('first_name', 'like', "%{$search}%")
+                            ->orWhere('last_name', 'like', "%{$search}%")
+                            ->orWhereRaw(
+                                "CONCAT(first_name, ' ', last_name) LIKE ?",
+                                ["%{$search}%"]
+                            )
+                            ->orWhere('email', 'like', "%{$search}%")
+                            ->orWhere('phone_number', 'like', "%{$search}%");
+                    });
+                }
+            )
+            ->when(
+                filled($filters['role'] ?? null),
+                fn ($query) => $query->whereHas('roles', function ($query) use ($filters) {
+                    $query->where('name', $filters['role']);
+                })
+            )
+            ->when(
+                filled($filters['branch_id'] ?? null),
+                fn ($query) => $query->where('branch_id', $filters['branch_id'])
+            )
+            ->when(
+                array_key_exists('is_active', $filters)
+                    && $filters['is_active'] !== null,
+                fn ($query) => $query->where('is_active', $filters['is_active'])
+            );
+    }
 
     /**
      * Create a new manager or employee account.
@@ -330,6 +371,22 @@ class UserService
             );
             return $user->delete();
         });
+    }
+     /**
+     * Get trashed users
+     */
+    public function getTrashedUsers(array $filters = []): LengthAwarePaginator
+    {
+        $query = User::onlyTrashed()
+            ->whereHas('roles', function ($query) {
+                $query->whereIn('name', ['manager', 'employee']);
+            });
+
+        return $this->applyUserFilters($query, $filters)
+            ->with(['roles', 'branch'])
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
     }
 
     /**

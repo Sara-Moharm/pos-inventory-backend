@@ -64,6 +64,9 @@ class CustomerPolicy
         return $user->hasAnyRole(['owner', 'manager']);
     }
 
+    /**
+     * Only Owner can activate or deactivate the customer account
+     */
     public function toggleActivationStatus(User $user, Customer $customer): bool
     {
         return $user->hasAnyRole(['owner']);

@@ -4,38 +4,47 @@ namespace App\Services;
 use App\Models\Customer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Builder;
 
 class CustomerService
 {
     /**
-     * Get all customers with optional name search.
+     * Get all customers with optional name or phone_number search.
      */
-    public function getCustomers(?string $search = null): LengthAwarePaginator
+    public function getCustomers(array $filters = []): LengthAwarePaginator
     {
-        return Customer::query()
-        ->when($search, function ($query, $search) {
-            $query->where(function ($query) use ($search) {
-                $query->where('first_name', 'LIKE', "%{$search}%")
-                    ->orWhere('last_name', 'LIKE', "%{$search}%")
-                    ->orWhereRaw(
-                        "CONCAT(first_name, ' ', last_name) LIKE ?",
-                        ["%{$search}%"]
-                    )
-                    ->orWhere('phone_number', 'LIKE', "%{$search}%");
-            });
-        })
-        ->latest()
-        ->paginate(15)
-        ->withQueryString();
+        return $this->applyCustomerFilters(Customer::query(), $filters)
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
     }
 
     /**
-     * Get a specific customer.
+     * Helper method to filter customers
      */
-    // public function getCustomer(Customer $customer): Customer
-    // {
-    //     return $customer;
-    // }
+    private function applyCustomerFilters(
+        Builder $query,
+        array $filters
+    ): Builder {
+        return $query
+            ->when(
+                filled($filters['search'] ?? null),
+                function ($query) use ($filters) {
+                    $search = $filters['search'];
+
+                    $query->where(function ($query) use ($search) {
+                        $query->where('first_name', 'like', "%{$search}%")
+                            ->orWhere('last_name', 'like', "%{$search}%")
+                            ->orWhereRaw(
+                                "CONCAT(first_name, ' ', last_name) LIKE ?",
+                                ["%{$search}%"]
+                            )
+                            ->orWhere('phone_number', 'like', "%{$search}%");
+                    });
+                }
+            );
+    }
+
 
     /**
      * Create a new customer.
@@ -96,6 +105,16 @@ class CustomerService
         });
     }
 
+    /**
+     * Get Trashed Customers
+     */
+    public function getTrashedCustomers(array $filters = []): LengthAwarePaginator
+    {
+        return $this->applyCustomerFilters(Customer::onlyTrashed(), $filters)
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+    }
     /**
      * Restore a soft-deleted customer.
      */

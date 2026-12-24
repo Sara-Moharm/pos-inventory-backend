@@ -21,7 +21,7 @@ class CustomerController extends Controller
     public function index(CustomerIndexRequest $request)
     {
         $customers = $this->customerService->getCustomers(
-            $request->validated('search')
+            $request->validated()
         );
 
         return response()->json([
@@ -78,7 +78,18 @@ class CustomerController extends Controller
             'message' => 'Customer moved to trash successfully.',
         ], 200);
     }
+    // To get trashed customers
+    public function trashed(CustomerIndexRequest $request)
+    {
+        $customers = $this->customerService->getTrashedCustomers(
+            $request->validated()
+        );
 
+        return response()->json([
+            'message' => 'Trashed customers retrieved successfully',
+            'data' => CustomerResource::collection($customers),
+        ], 200);
+    }
     // To restore a specific customer from trash
     public function restore(int $customerId)
     {

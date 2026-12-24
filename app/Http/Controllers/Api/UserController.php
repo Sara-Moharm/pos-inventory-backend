@@ -11,6 +11,7 @@ use App\Http\Requests\UserRequests\UpdateOwnPersonalInfoRequest;
 use App\Http\Requests\UserRequests\UpdateUserPersonalInfoRequest;
 use App\Http\Requests\UserRequests\UpdateOwnPasswordRequest;
 use App\Http\Requests\UserRequests\ResetUserPasswordRequest;
+use App\Http\Requests\UserRequests\UserIndexRequest;
 use App\Models\User;
 use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
@@ -25,10 +26,11 @@ class UserController extends Controller
     }
 
     // To get all users with pagination
-    public function index(): JsonResponse
+    public function index(UserIndexRequest $request): JsonResponse
     {
-        $this->authorize('viewAny', User::class);
-        $users = $this->userService->getAllUsers();
+        $users = $this->userService->getUsers(
+            $request->validated()
+        );
 
         return response()->json([
             'message' => 'Users retrieved successfully',
@@ -192,6 +194,19 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'User moved to trash successfully',
+        ], 200);
+    }
+
+    // To get trashed users by the owner
+    public function trashed(UserIndexRequest $request)
+    {
+        $users = $this->userService->getTrashedUsers(
+            $request->validated()
+        );
+
+         return response()->json([
+            'message' => 'Trashed users retrieved successfully',
+            'data' => UserResource::collection($users),
         ], 200);
     }
 
