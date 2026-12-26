@@ -2,7 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\{AuthController, UserController, ActivityLogController, CustomerController, BranchController, SupplierController};
+use App\Http\Controllers\Api\{AuthController, UserController, ActivityLogController, CustomerController, BranchController, SupplierController, CategoryController};
 
 
 // API to user logout: POST:http://127.0.0.1:8000/api/user/login
@@ -81,6 +81,24 @@ Route::middleware('auth:sanctum')->group(function (){
         // Toggle supplier activation status
         // PATCH: http://127.0.0.1:8000/api/suppliers/{supplier}/toggle-status
         Route::patch('/suppliers/{supplier}/toggle-status', [SupplierController::class, 'toggleActivationStatus']);
+        // Get all categories
+        // GET: http://127.0.1:8000/api/categories
+        Route::get('/categories', [CategoryController::class, 'index']);
+        // Create category
+        // POST: http://127.0.1:8000//api/categories
+        Route::post('/categories', [CategoryController::class, 'store']);
+        // Show category
+        // GET: http://127.0.1:8000/api/categories/{category}
+        Route::get('/categories/{category}', [CategoryController::class, 'show']);
+        // Update category
+        // PATCH: http://127.0.1:8000/api/categories/{category}
+        Route::patch('/categories/{category}', [CategoryController::class, 'update']);
+        // Toggle category activation status
+        // PATCH: http://127.0.1:8000/api/categories/{category}/toggle-status
+        Route::patch(
+            '/categories/{category}/toggle-status',
+            [CategoryController::class, 'toggleActivationStatus']
+        );
     });
     // Owner and Manager
     Route::middleware('role:owner|manager')->group(function () {
