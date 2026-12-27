@@ -20,8 +20,8 @@ class Category extends Model
         ];
     }
 
-    // public function subcategories(): HasMany
-    // {
-    //     return $this->hasMany(Subcategory::class);
-    // }
+    public function subcategories(): HasMany
+    {
+        return $this->hasMany(Subcategory::class);
+    }
 }

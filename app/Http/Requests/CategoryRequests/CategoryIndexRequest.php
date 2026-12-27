@@ -25,6 +25,7 @@ class CategoryIndexRequest extends FormRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:255'],
+            'is_active' => ['nullable', 'boolean'],
         ];
     }
 }

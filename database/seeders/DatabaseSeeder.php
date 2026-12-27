@@ -20,7 +20,9 @@ class DatabaseSeeder extends Seeder
             BranchSeeder::class,
             UserSeeder::class,
             CustomerSeeder::class,
-            CategorySeeder::class
+            CategorySeeder::class,
+            SubCategorySeeder::class,
+            UnitSeeder::class,
         ]);
     }
 }

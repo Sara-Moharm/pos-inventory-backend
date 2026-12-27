@@ -26,7 +26,7 @@ class CategoryController extends Controller
         CategoryIndexRequest $request
     ): JsonResponse {
         $categories = $this->categoryService->getCategories(
-            $request->validated('search')
+            $request->validated()
         );
 
         return response()->json([
@@ -40,12 +40,9 @@ class CategoryController extends Controller
     {
         $this->authorize('view', $category);
 
-        // return new CategoryResource(
-        //     $category->loadCount('subcategories')
-        // );
         return response()->json([
-            'message' => 'Branch retrieved successfully',
-            'data' => new CategoryResource($category),
+            'message' => 'Category retrieved successfully',
+            'data' => new CategoryResource($category->loadCount('subcategories')),
         ], 200);
     }
 

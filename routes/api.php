@@ -2,7 +2,16 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\{AuthController, UserController, ActivityLogController, CustomerController, BranchController, SupplierController, CategoryController};
+use App\Http\Controllers\Api\{AuthController,
+                              UserController, 
+                              ActivityLogController, 
+                              CustomerController, 
+                              BranchController, 
+                              SupplierController, 
+                              CategoryController, 
+                              SubcategoryController,
+                              UnitController,
+                            };
 
 
 // API to user logout: POST:http://127.0.0.1:8000/api/user/login
@@ -99,6 +108,42 @@ Route::middleware('auth:sanctum')->group(function (){
             '/categories/{category}/toggle-status',
             [CategoryController::class, 'toggleActivationStatus']
         );
+        // Get all subcategories
+        // GET: http://localhost:8000/api/subcategories
+        Route::get('/subcategories', [SubcategoryController::class, 'index']);
+        // Show a subcategory
+        // GET: http://localhost:8000/api/subcategories/{subcategory}
+        Route::get('/subcategories/{subcategory}', [SubcategoryController::class, 'show']);
+        // Create a category
+        // POST: http://localhost:8000/api/subcategories
+        Route::post('/subcategories', [SubcategoryController::class, 'store']);
+        // Update a category
+        // PATCH: http://localhost:8000/api/subcategories/{subcategory}
+        Route::patch('/subcategories/{subcategory}', [SubcategoryController::class, 'update']);
+        // Toggle subcategory activation status
+        // PATCH: http://localhost:8000/api/subcategories/{subcategory}/toggle-status
+        Route::patch('/subcategories/{subcategory}/toggle-status', [
+            SubcategoryController::class,
+            'toggleActivationStatus',
+        ]);
+        // Get all units
+        // GET: http://localhost:8000/api/units
+        Route::get('/units', [UnitController::class, 'index']);
+        // Show a unit
+        // GET: http://localhost:8000/api/units/{unit}
+        Route::get('/units/{unit}', [UnitController::class, 'show']);
+        // Create a unit
+        // POST: http://localhost:8000/api/units
+        Route::post('/units', [UnitController::class, 'store']);
+        // update a unit
+        // PATCH: http://localhost:8000/api/units/{unit}
+        Route::patch('/units/{unit}', [UnitController::class, 'update']);
+        // Toggle unit activation status
+        // PATCH: http://localhost:8000/api/units/{unit}/toggle-status
+        Route::patch('/units/{unit}/toggle-status', [
+            UnitController::class,
+            'toggleActivationStatus',
+        ]);
     });
     // Owner and Manager
     Route::middleware('role:owner|manager')->group(function () {

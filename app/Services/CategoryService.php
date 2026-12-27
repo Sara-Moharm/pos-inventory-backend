@@ -4,22 +4,40 @@ namespace App\Services;
 use App\Models\Category;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Database\Eloquent\Builder;
 
 class CategoryService
 {
     /**
      * Get categories list with optional search
      */
-    public function getCategories(?string $search = null): LengthAwarePaginator
+    public function getCategories(array $filters = []): LengthAwarePaginator
     {
-        return Category::query()
-            ->when(filled($search), function ($query) use ($search) {
-                $query->where('name', 'like', "%{$search}%");
-            })
-            // ->withCount('subcategories')
-            ->latest()
+        $query = Category::query()
+            ->withCount('subcategories');
+
+        $this->applyCategoryFilters($query, $filters);
+
+        return $query->latest()
             ->paginate(15)
             ->withQueryString();
+    }
+
+    private function applyCategoryFilters(
+        Builder $query,
+        array $filters
+    ): Builder {
+        return $query
+            ->when(filled($filters['search'] ?? null), function ($query) use ($filters) {
+                $search = $filters['search'];
+
+                $query->where('name', 'like', "%{$search}%");
+            })
+            ->when(
+                array_key_exists('is_active', $filters) && $filters['is_active'] !== null,
+                fn ($query) => $query->where('is_active', $filters['is_active'])
+            );
     }
 
     /**
@@ -61,17 +79,35 @@ class CategoryService
                 );
             }
 
-            // return $category->refresh()->loadCount('subcategories');
-            return $category->refresh();
+            return $category->refresh()->loadCount('subcategories');
         });
     }
 
     /**
      * Activate or deactivate a category
      */
-     public function toggleActivationStatus(Category $category): Category
+     
+    public function toggleActivationStatus(Category $category): Category
     {
         return DB::transaction(function () use ($category) {
+
+            // Lock the category to prevent concurrent changes.
+            $category = Category::query()
+                ->lockForUpdate()
+                ->findOrFail($category->id);
+
+            // Prevent deactivating a category that has active subcategories.
+            if (
+                $category->is_active &&
+                $category->subcategories()
+                    ->where('is_active', true)
+                    ->exists()
+            ) {
+                throw ValidationException::withMessages([
+                    'category' => 'Cannot deactivate a category that has active subcategories.',
+                ]);
+            }
+
             $category->update([
                 'is_active' => ! $category->is_active,
             ]);
@@ -84,9 +120,10 @@ class CategoryService
                     : 'Category deactivated'
             );
 
-            return $category;
+            return $category->refresh()->loadCount('subcategories');
         });
     }
+
 
     /**
      * Record category activity
