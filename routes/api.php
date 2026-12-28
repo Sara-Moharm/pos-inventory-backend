@@ -11,6 +11,8 @@ use App\Http\Controllers\Api\{AuthController,
                               CategoryController, 
                               SubcategoryController,
                               UnitController,
+                              ProductController,
+                              ProductUnitController
                             };
 
 
@@ -144,6 +146,54 @@ Route::middleware('auth:sanctum')->group(function (){
             UnitController::class,
             'toggleActivationStatus',
         ]);
+        // Get all products
+        // GET: http://localhost:8000/api/products
+        Route::get('/products', [ProductController::class, 'index']);
+        // Show a product
+        // GET: http://localhost:8000/api/products/{product}
+        Route::get('/products/{product}', [ProductController::class, 'show']);
+        // Create a product
+        // POST: http://localhost:8000/api/products
+        Route::post('/products', [ProductController::class, 'store']);
+        // update a product
+        // PATCH: http://localhost:8000/api/products/{product}
+        Route::patch('/products/{product}', [ProductController::class, 'update']);
+        // Toggle product activation status
+        // PATCH: http://localhost:8000/api/products/{product}/toggle-status
+        Route::patch(
+            '/products/{product}/toggle-status',
+            [ProductController::class, 'toggleActivationStatus']
+        );
+        // Get all product units
+        // GET: http://localhost:8000/api/products/{product}/units
+        Route::get(
+            '/products/{product}/units',
+            [ProductUnitController::class, 'index']
+        );
+        // Show a specific unit for a product
+        // GET: http://localhost:8000/api/products/{product}/units/{productUnit}
+        Route::get(
+            '/products/{product}/units/{productUnit}',
+            [ProductUnitController::class, 'show']
+        );
+         // Create a product unit
+        // POST: http://localhost:8000/api/products/{product}/units
+        Route::post(
+            '/products/{product}/units',
+            [ProductUnitController::class, 'store']
+        );
+        // update a product unit
+        // PATCH: http://localhost:8000/api/products/{product}/units/{productUnit}
+        Route::patch(
+            '/products/{product}/units/{productUnit}',
+            [ProductUnitController::class, 'update']
+        );
+        // Delete a product unit
+        // DELETE: http://localhost:8000/api/products/{product}/units/{productUnit}
+        Route::delete(
+            '/products/{product}/units/{productUnit}',
+            [ProductUnitController::class, 'destroy']
+        );
     });
     // Owner and Manager
     Route::middleware('role:owner|manager')->group(function () {

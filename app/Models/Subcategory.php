@@ -30,8 +30,8 @@ class Subcategory extends Model
     }
 
     // A subcategory can contain multiple products.
-    // public function products(): HasMany
-    // {
-    //     return $this->hasMany(Product::class);
-    // }
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
+    }
 }

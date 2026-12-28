@@ -21,8 +21,8 @@ class Unit extends Model
         ];
     }
 
-    // public function productUnits(): HasMany
-    // {
-    //     return $this->hasMany(ProductUnit::class);
-    // }
+    public function productUnits(): HasMany
+    {
+        return $this->hasMany(ProductUnit::class);
+    }
 }
